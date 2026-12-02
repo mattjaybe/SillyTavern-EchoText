@@ -1441,7 +1441,7 @@
         document.documentElement.style.setProperty('--et-line-spacing', (settings.lineSpacing || 1.3).toFixed(2));
         document.documentElement.style.setProperty('--et-paragraph-spacing', (settings.paragraphSpacing || 12) + 'px');
 
-        loadGoogleFont(settings.fontFamily);
+        loadLocalFonts();
 
 
 
@@ -1479,20 +1479,23 @@
         return `rgba(${r},${g},${b},${alpha})`;
     }
 
-    function loadGoogleFont(fontFamily) {
-        const googleFonts = ['Inter', 'Nunito', 'Poppins', 'Lato', 'Roboto', 'Source Sans Pro', 'Merriweather', 'Playfair Display'];
-        if (!googleFonts.includes(fontFamily)) return;
-        if (loadedFontFamily === fontFamily) return;
+    function loadLocalFonts() {
+        if (document.getElementById('et-local-fonts')) return;
 
-        jQuery('#et-google-font').remove();
-        const fontSlug = fontFamily.replace(/ /g, '+');
         const link = document.createElement('link');
-        link.id = 'et-google-font';
+        link.id = 'et-local-fonts';
         link.rel = 'stylesheet';
-        link.href = `https://fonts.googleapis.com/css2?family=${fontSlug}:wght@400;500;600;700&display=swap`;
+        link.href = `${BASE_URL}/fonts.css${VERSION_QUERY}`;
+
         document.head.appendChild(link);
-        loadedFontFamily = fontFamily;
     }
+
+    // Backwards compatibility for other EchoText modules.
+    function loadGoogleFont() {
+        loadLocalFonts();
+    }
+
+   
 
     function updateThemePreview() {
         const theme = getAllThemePresets()[settings.theme] || THEME_PRESETS.sillytavern;
@@ -6525,10 +6528,6 @@
     }
 
     function buildFontDropdownHtml(currentValue) {
-        // Preload all Google Fonts for preview
-        const allFonts = FONT_OPTIONS.map(f => f.value.replace(/ /g, '+')).join('|');
-        const preloadLink = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${FONT_OPTIONS.map(f => `family=${f.value.replace(/ /g, '+')}`).join('&')}&display=swap" id="et-all-fonts-preview">`;
-
         const options = FONT_OPTIONS.map(f => ({
             value: f.value,
             label: f.label,
@@ -6538,7 +6537,11 @@
             </div>`
         }));
 
-        return preloadLink + buildCustomDropdown('et_font_family_custom', options, currentValue);
+        return buildCustomDropdown(
+            'et_font_family_custom',
+            options,
+            currentValue
+        );
     }
 
     function initCustomDropdowns() {
